@@ -40,9 +40,12 @@ checkCase = (instance, https, reqBytes) => {
         failed = false
         var lastResponse
         var lastPayload
+
+        baseResponse, _ = poc.HTTP(reqBytes, poc.https(https))~
+
         for count in 10 {
             index = count + 1
-            if index - 6 >= checked {
+            if index - 3 >= checked {
                 failed = true
                 break
             }
@@ -50,18 +53,31 @@ checkCase = (instance, https, reqBytes) => {
                 exprDetails = fuzz.FuzzCalcExpr()
                 var result = exprDetails.result
                 var expr = exprDetails.expr
+
+                generateExprCount = 0
+                for str.Contains(string(baseResponse), expr) && generateExprCount < 100 {
+                    generateExprCount ++
+                    exprDetails = fuzz.FuzzCalcExpr()
+                    result = exprDetails.result
+                    expr = exprDetails.expr
+                }
+
                 payload = prefix + expr + suffix
                 freq = param.Fuzz(payload)
                 // freq.Show()
-                rsp = freq.ExecFirst()~
-                if result in string(rsp.ResponseRaw) {
+                rsp, err = freq.ExecFirst()
+                if err {
+                    yakit.Info("请求失败: %v", err)
+                    continue
+                }
+                if (result in string(rsp.ResponseRaw)) && !str.MatchAnyOfRegexp(string(rsp.ResponseRaw), result + `\d{2}`, `\d{2}` + result) {
                     yakit.Info("SSTI 表达式执行成功：复核次数: " + string(index))
                     checked ++
                     lastResponse = rsp
                     lastPayload = payload
                 }
             } catch err {
-                dump(err)
+                die(err)
             }
         }
         if !failed {
