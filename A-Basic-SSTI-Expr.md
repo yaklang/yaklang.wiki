@@ -43,7 +43,7 @@ checkCase = (instance, https, reqBytes) => {
 
         baseResponse, _ = poc.HTTP(reqBytes, poc.https(https))~
 
-        for count in 10 {
+        for count in 6 {
             index = count + 1
             if index - 3 >= checked {
                 failed = true
@@ -106,7 +106,6 @@ checkCase = (instance, https, reqBytes) => {
 }
 
 checkReq = (ishttps, req) => {
-    dump(req)
     for instance in cases {
         try {
             checkCase(instance, ishttps, req)
